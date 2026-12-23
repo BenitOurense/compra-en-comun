@@ -123,3 +123,26 @@ body[data-screen=stats] .app-nav button[aria-current=page]{color:#17854d;backgro
 #market-stats-screen details{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:12px}
 #market-stats-screen details>summary{cursor:pointer;min-height:32px;font-size:14px;font-weight:650}
 #market-stats-screen textarea{width:100%;min-width:0;font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;resize:vertical}
+/* Ticket chooser: reuse the rounded, high-touch Market Sinc controls. */
+.stats-add-card{border:0;padding:0;margin:6px 0}
+.stats-add-card h2{margin-bottom:8px}
+.stats-choice{display:flex;align-items:center;text-align:left;width:100%;gap:13px;border:1px solid #dcece3;border-radius:16px;padding:15px 12px;min-height:84px;background:#f4faf6;color:#174b35;margin:12px 0}
+.stats-choice-icon{display:grid;place-items:center;flex:0 0 46px;height:46px;background:#e6f4eb;border-radius:13px;font-size:23px}
+.stats-choice-copy{display:grid;min-width:0;gap:4px;flex:1}
+.stats-choice-copy>strong{font-size:16px;font-weight:650;line-height:1.3}
+.stats-choice-copy>small{font-size:12px;font-weight:400;color:#567364;line-height:1.4}
+.stats-choice-chevron{font-size:26px;font-weight:400;color:#4f936c}
+.stats-choice-pending{background:#f5f6f5;border-color:#e3e7e4;color:#49584f}
+.stats-choice-pending .stats-choice-icon{background:#edf0ee;filter:grayscale(.8)}
+.stats-choice-pending .stats-choice-copy small{color:#69766d}
+.stats-choice-pending .stats-choice-chevron{color:#86928a}
+.stats-add-card>button.secondary:not(.stats-choice){margin:0 0 12px}
+.stats-change-file{margin-bottom:16px}
+.stats-choice-pending:disabled{opacity:1;cursor:default}
+.stats-choice-pending:disabled .stats-choice-chevron{visibility:hidden}
+.stats-add-card :where(input[type=file])[hidden],.stats-add-card label[hidden]{display:none!important}
+.stats-add-card .stats-choice{min-height:76px;margin:9px 0;padding:12px}
+.stats-add-card[data-add-page=stores] .stats-choice{min-height:60px;margin:8px 0;padding:8px 12px}
+.stats-add-card[data-add-page=stores] .stats-choice-icon{flex-basis:40px;height:40px;font-size:19px;font-weight:700}
+.stats-add-card[data-add-page=stores] .stats-choice-copy>small{font-size:11px}
+.stats-add-card[data-add-page=stores] h3,.stats-add-card[data-add-page=advanced] h3,.stats-add-card[data-add-page=store] h3{margin:8px 0}
