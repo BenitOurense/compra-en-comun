@@ -31,14 +31,21 @@
   ok(raw.pagoLocal==null||date(raw.pagoLocal),'Hora de pago no válida.');
   return {version:1,id:clean(raw.id,100),cadena,tienda,fechaLocal:raw.fechaLocal,pagoLocal:raw.pagoLocal??null,zona:'Europe/Madrid',moneda:'EUR',totalCent:raw.totalCent,items,descuentos,pendienteRepartirCent:-ajustes,descuentoYaAplicadoCent:applied??0};
  }
- function normalizeTicket(source,d,uid,alias,meta={}){return {source,listId:clean(meta.listId,180)||null,listName:clean(meta.listName,70)||'Otros',payer:clean(meta.payer,60)||clean(alias,60)||'Yo',linkedId:null,planKnown:false,missing:[],annotation:source.items.map(p=>({category:own(d.defaults,norm(p.producto))||'Otros',included:true,reason:'Sin clasificar'})),attachment:meta.attachment||null};}
+ function normalizeTicket(source,d,uid,alias,meta={}){return {source,listId:clean(meta.listId,180)||null,listName:clean(meta.listName,70)||'Otros',payer:clean(meta.payer,60)||clean(alias,60)||'Yo',linkedId:null,planKnown:false,missing:[],annotation:source.items.map(p=>({category:own(d.defaults,norm(p.producto))||'Otros',included:true,reason:'Sin clasificar'})),attachment:meta.attachment||null,reviewStatus:'pending'};}
  function importJSON(uid,raw,alias){const d=read(uid),arr=Array.isArray(raw)?raw:raw?.version===1&&Array.isArray(raw.tickets)?raw.tickets:[raw];ok(arr.length>0&&arr.length<=1000,'Selecciona un archivo de hasta 1000 tickets.');
   const valid=arr.map(r=>validSource(r));let added=0,duplicates=0;
   for(const s of valid){const saved=d.tickets.find(t=>t.source.id===s.id);if(saved){ok(JSON.stringify(saved.source)===JSON.stringify(s),'El mismo identificador contiene importes distintos. Revisa el archivo; no se ha importado.');duplicates++;continue;}d.tickets.push(normalizeTicket(s,d,uid,alias));added++;}
   write(uid,d);return {added,duplicates};
  }
  function possibleDuplicate(uid,raw){return read(uid).tickets.some(t=>t.source.cadena===clean(raw.cadena,50).toLocaleLowerCase('es')&&t.source.fechaLocal===raw.fechaLocal&&t.source.totalCent===raw.totalCent);}
- function addManual(uid,raw,alias,meta){const d=read(uid);const source=validSource({...raw,id:'manual-'+(crypto.randomUUID?.()||Date.now()+Math.random()),version:1,moneda:'EUR',zona:'Europe/Madrid'},{manual:true});const t=normalizeTicket(source,d,uid,alias,meta);d.tickets.push(t);write(uid,d);return source.id;}
+ const validHash=h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h);
+ function fileId(hash){ok(validHash(hash),'Huella de documento no válida.');return 'manual-file-'+hash;}
+ function existingFile(uid,hash){const id=fileId(hash);return read(uid).tickets.some(t=>t.source.id===id||t.attachment?.sha256===hash);}
+ function prepareManual(uid,raw,hash){if(hash)ok(!existingFile(uid,hash),'Este documento ya está registrado.');return validSource({...raw,id:hash?fileId(hash):'manual-'+(crypto.randomUUID?.()||Date.now()+Math.random()),version:1,moneda:'EUR',zona:'Europe/Madrid'},{manual:true});}
+ function addManual(uid,raw,alias,meta={}){const d=read(uid),hash=meta.attachment?.sha256;const source=prepareManual(uid,raw,hash);const t=normalizeTicket(source,d,uid,alias,meta);d.tickets.push(t);write(uid,d);return source.id;}
+ function reviewState(t){return t.reviewStatus==='validated'?'validated':t.reviewStatus==='pending'?'pending':'unknown';}
+ function validateTicket(uid,id){const d=read(uid),t=d.tickets.find(x=>x.source.id===id);ok(t,'Ticket no disponible.');validSource(t.source,{manual:true});t.reviewStatus='validated';write(uid,d);}
+
  function patch(uid,id,patch){const d=read(uid),t=d.tickets.find(x=>x.source.id===id);ok(t,'Ticket no disponible.');
   if('payer'in patch){ok(clean(patch.payer,60),'Indica quién pagó.');t.payer=clean(patch.payer,60);}
   if('listId'in patch){t.listId=clean(patch.listId,180)||null;t.listName=clean(patch.listName,70)||'Otros';if(t.linkedId&&t.listId!==patch.previousListId){t.linkedId=null;t.autoLinkDisabled=true;t.planKnown=false;t.missing=[];t.annotation.forEach(a=>{if(a.autoReason){a.reason='Sin clasificar';delete a.autoReason;}});}}
@@ -71,6 +78,6 @@
    t.source.items.forEach((p,i)=>{const a=t.annotation[i];if(!a.included){m.excluded+=p.totalCent;return;}m.included+=p.totalCent;m.categories[a.category]=(m.categories[a.category]||0)+p.totalCent;m.reasons[a.reason]=(m.reasons[a.reason]||0)+p.totalCent;});}return m;}
  function setAttachment(uid,id,attachment){const d=read(uid),t=d.tickets.find(x=>x.source.id===id);ok(t,'Ticket no disponible');t.attachment={name:clean(attachment.name,180),type:clean(attachment.type,100)};write(uid,d);}
  function history(tickets){return tickets.flatMap(t=>t.source.items.map((p,i)=>({...p,date:t.source.fechaLocal.slice(0,10),market:t.source.cadena,unitCent:p.unidad==='g'?Math.round(p.totalCent*1000/p.cantidad):Math.round(p.totalCent/p.cantidad),excluded:!t.annotation[i].included}))).sort((a,b)=>b.date.localeCompare(a.date));}
- root.MarketStats={DEFAULT,REASONS,read,amount,localTime,validSource,importJSON,addManual,possibleDuplicate,setAttachment,patch,editLine,addCategory,capturePlan,getPlan,clearPlan,candidates,link,autoLink,unlink,summary,history,norm};
+ root.MarketStats={DEFAULT,REASONS,read,amount,localTime,validSource,importJSON,addManual,possibleDuplicate,setAttachment,fileId,existingFile,prepareManual,reviewState,validateTicket,patch,editLine,addCategory,capturePlan,getPlan,clearPlan,candidates,link,autoLink,unlink,summary,history,norm};
  if(typeof module!=='undefined')module.exports=root.MarketStats;
 })(globalThis);

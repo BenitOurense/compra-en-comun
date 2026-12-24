@@ -146,3 +146,10 @@ body[data-screen=stats] .app-nav button[aria-current=page]{color:#17854d;backgro
 .stats-add-card[data-add-page=stores] .stats-choice-icon{flex-basis:40px;height:40px;font-size:19px;font-weight:700}
 .stats-add-card[data-add-page=stores] .stats-choice-copy>small{font-size:11px}
 .stats-add-card[data-add-page=stores] h3,.stats-add-card[data-add-page=advanced] h3,.stats-add-card[data-add-page=store] h3{margin:8px 0}
+/* Explicit receipt review states; color is supplementary to the text label. */
+.stats-ticket.stats-ticket-pending{background:#e8f3ff;border:1px solid #99bde3;color:#193e67}
+.stats-ticket.stats-ticket-validated{background:#fff;border:1px solid #dcece3;color:#174b35}
+.stats-ticket.stats-ticket-unknown{background:#f2f4f3;color:#4b5c53;border:1px solid #d9e3dd}
+.stats-ticket .stats-review-label{font-weight:650}.stats-review-label{font-size:13px;font-weight:650}.stats-review-pending,.stats-batch-progress{background:#e8f3ff;color:#193e67;padding:10px;border-radius:12px}.stats-review-validated{color:#215d3b}.stats-review-unknown{color:#4b5c53}
+/* Optional local receipt reader. The document is never sent to the server. */
+.stats-reader{background:#f4faf6;border:1px solid #dcece3;padding:12px;border-radius:12px;margin:12px 0}.stats-reader[hidden],.stats-reader [hidden]{display:none!important}.stats-reader-status{font-size:13px;font-weight:650;color:#174b35}.stats-reader-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:white;font-size:12px;padding:8px;margin:8px 0}.stats-reader button{margin:6px 0}.stats-reader label{font-weight:600}
