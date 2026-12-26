@@ -1,0 +1,15 @@
+# Market Sinc · Market Stats v0.45.4 (desarrollo)
+
+## Comparación de la compra confirmada
+- Conserva una copia privada inmutable de los nombres del plan inicial (si existe) y del checklist realmente marcado al confirmar una compra vinculada. Los nombres del ticket proceden de su fuente original, que no se modifica.
+- Distingue los previstos no marcados, previstos sin coincidencia exacta en el ticket, marcados sin coincidencia en el ticket, compras del ticket sin coincidencia con plan o checklist. Una diferencia por nombre no prueba que falte un artículo: no equipara marcas, formatos ni cantidades. No clasifica automáticamente un extra como capricho. Los motivos y categorías manuales se mantienen.
+- Los tickets históricos se recuperan solo si existe exactamente el registro confirmado correspondiente al vínculo y a su lista. Sin historial suficiente, se explica la ausencia de esa información; no se reconstruye un plan ficticio. Una copia conservada no se modifica cuando se modifica o pierde el historial. Desvincular expresamente elimina la comparación, no la fuente del ticket ni las razones manuales.
+
+## Reparto privado de cada producto
+- Cada línea hereda de forma predeterminada la lista original del ticket. Puede asignarse explícitamente a cualquiera de tus listas disponibles o a Otros y volver a heredar, independientemente de las demás líneas. Las listas históricas con importes asignados permanecen visibles como tales. Cambiar una línea no toca la compra vinculada, ni el registro original ni las listas compartidas.
+- Las líneas incluidas y excluidas conservan su importe íntegro. El resumen separa el pago real, los descuentos globales sin repartir y los subtotales de productos antes de dichos ajustes. En el filtro de lista se muestran únicamente las líneas que corresponden a su reparto; el pago real del período, totales por pagador/supermercado y comparaciones se desvinculan explícitamente del filtro de reparto. Al abrir un ticket filtrado se muestra el documento íntegro.
+- Cada línea se atribuye exactamente a un único reparto. Ejemplo aritmético ficticio: Casa 4,50 €, Trabajo 5,00 €, descuento global -1,00 €; el pago sigue siendo 8,50 €. Excluir la línea de Trabajo de estadísticas conserva su importe excluido de 5,00 € y el pago original. No se reparten automáticamente descuentos globales. Revertir la asignación vuelve a la lista original sin duplicar la línea.
+- El registro sigue siendo privado por cuenta y dispositivo. No se comparte información financiera por pertenecer a una lista; no se alteran Firebase, reglas, cuentas ni sincronización. No se cambia el OCR ni la conexión a supermercados.
+
+## Pruebas
+190 pruebas Node, DOM y Chromium con perfiles iPhone 13 y Pixel 7; regresiones de OCR local, revisión, adjuntos, aislamiento, importe exacto, tres vías de comparación, asignación, filtros, historial de precios, conservación de vínculo/importe/listas, legado y separación UID. Solo datos ficticios en las pruebas; no se prueba en dispositivos físicos ni se publicó esta versión de desarrollo.

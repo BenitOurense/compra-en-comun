@@ -8,7 +8,7 @@ let html=fs.readFileSync(at('index.html'),'utf8');
 const start=html.indexOf("(async()=>{try{const fb="),end=html.indexOf('\nconst currentAccount=',start);
 assert(start>=0&&end>start,'Firebase boot boundary changed');
 html=html.slice(0,start)+html.slice(end);
-html=html.replace(/<script src="\.\/([^"?]+)\?v=0\.45\.3"><\/script>/g,(_,name)=>'<script>'+fs.readFileSync(at(name),'utf8').replace(/<\/script>/g,'<\\/script>')+'</script>');
+html=html.replace(/<script src="\.\/([^"?]+)\?v=0\.45\.4"><\/script>/g,(_,name)=>'<script>'+fs.readFileSync(at(name),'utf8').replace(/<\/script>/g,'<\\/script>')+'</script>');
 html=html.replace('</body>','<script>LocalCatalog.start=()=>{};user={uid:"local-test-A",displayName:"Prueba A"};guest=false;pendingInvite=null;lists=[{id:"L",name:"Casa",items:[{id:"x",name:"Pan",done:false}]}];privateListsReady=true;sharedListsReady=true;enter("Prueba aislada");</script></body>');
 const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
 const dom=new JSDOM(html,{url:'https://test.invalid/pruebas/',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){w.scrollTo=()=>{};w.fetch=async()=>({ok:false,json:async()=>({})});w.alert=()=>{};w.confirm=()=>true;w.HTMLElement.prototype.scrollIntoView=()=>{};w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};}});
