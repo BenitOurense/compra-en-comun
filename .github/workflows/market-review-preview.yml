@@ -1,0 +1,34 @@
+name: Validación aislada Market Stats revisión
+on:
+  push:
+    branches:
+      - market-stats-review-v0456
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        device: ['Pixel 7', 'iPhone 13']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Comprueba lector y motor
+        run: node --test pruebas/tests/market-stats.test.cjs pruebas/tests/receipt-gadis.test.cjs
+      - name: Instala dependencia de prueba aislada
+        run: npm install --prefix "$RUNNER_TEMP/market-review-deps" --no-save --ignore-scripts playwright@1.62.1 jsdom@26.1.0
+      - name: Verifica interfaz móvil y OCR de ticket ficticio
+        env:
+          MARKET_STATS_GADIS_TEST: '1'
+          MARKET_STATS_DEVICE: ${{ matrix.device }}
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/market-review-deps/node_modules"
+          export MARKET_STATS_CHROMIUM="$(command -v google-chrome)"
+          test -n "$MARKET_STATS_CHROMIUM"
+          node pruebas/tests/market-stats-dom.cjs
+          python3 -m http.server 8779 --bind 127.0.0.1 --directory pruebas >/tmp/market-review-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 10); do curl -fsS http://127.0.0.1:8779/index.html >/dev/null && break; sleep 1; done
+          node pruebas/tests/market-stats-mobile.cjs
