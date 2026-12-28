@@ -1,5 +1,5 @@
 /* Local only. All dependency URLs are same-origin, selected in code, not derived from files. */
-import {groupPdfText,parseDraft,checkDraft} from './receipt-draft.mjs';
+import {groupPdfText,parseDraft,checkDraft} from './receipt-draft.mjs?v=0.45.5';
 const asset=p=>new URL('assets/'+p,import.meta.url).href;
 let pdfLoad=null,ocrLoad=null;
 const cancelled=signal=>{if(signal?.aborted)throw new DOMException('Cancelado','AbortError');};
@@ -12,9 +12,11 @@ async function createReader({progress=()=>{},signal}={}){
  const worker=await t.createWorker('spa',1,{workerPath:asset('ocr/worker.min.js'),corePath:asset('ocr').replace(/\/$/,''),langPath:asset('ocr/lang').replace(/\/$/,''),workerBlobURL:false,legacyCore:false,legacyLang:false,cacheMethod:'none',gzip:true,logger:m=>progress({stage:m.status,progress:m.progress})});
  try{cancelled(signal);await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});return worker;}catch(e){await worker.terminate();throw e;}
 }
-async function imageCanvas(file){
+async function imageCanvas(file,enhance=false){
  const url=URL.createObjectURL(file);
- try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight,ratio=Math.min(1,2600/Math.max(w,h),Math.sqrt(MAX_PIXELS/(w*h)));const c=canvas(w*ratio,h*ratio),ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);return c;}finally{URL.revokeObjectURL(url);}
+ try{const img=new Image();img.src=url;await img.decode();const w=img.naturalWidth,h=img.naturalHeight,ratio=Math.min(enhance?2:1,(enhance?4096:2600)/Math.max(w,h),Math.sqrt(MAX_PIXELS/(w*h)));const c=canvas(w*ratio,h*ratio),ctx=c.getContext('2d',{willReadFrequently:enhance});ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);if(enhance)ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,c.width,c.height);
+ if(enhance){const pixels=ctx.getImageData(0,0,c.width,c.height),p=pixels.data;let lo=255,hi=0;for(let i=0;i<p.length;i+=4){const g=Math.round(0.299*p[i]+0.587*p[i+1]+0.114*p[i+2]);p[i]=p[i+1]=p[i+2]=g;lo=Math.min(lo,g);hi=Math.max(hi,g);}if(hi-lo>20)for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=Math.round((p[i]-lo)*255/(hi-lo));ctx.putImageData(pixels,0,0);}
+ return c;}finally{URL.revokeObjectURL(url);}
 }
 export async function readReceipt(file,{progress=()=>{},signal,allowRaster=true}={}){
  if(!file||!file.size||file.size>MAX_FILE)throw Error('Selecciona un justificante de hasta 10 MB.');
@@ -42,7 +44,12 @@ export async function readReceipt(file,{progress=()=>{},signal,allowRaster=true}
    source='photo';pages.push(await recognize(await imageCanvas(file)));
   }
   cancelled(signal);
-  const text=pages.join('\n'),draft=parseDraft(text);
+  let text=pages.join('\n'),draft=parseDraft(text);
+  // One bounded, local second pass only for poorly decoded Gadis paper receipts.
+  if(!isPdf&&draft.cadena==='Gadis'&&(!draft.balanced||draft.unparsed.length)){
+   try{cancelled(signal);const retryText=await recognize(await imageCanvas(file,true)),retry=parseDraft(retryText);
+   if(retry.cadena==='Gadis'&&retry.fechaLocal&&(!draft.fechaLocal||retry.fechaLocal===draft.fechaLocal)&&retry.items.length&&retry.balanced&&retry.unparsed.length===0&&(!draft.totalCent||retry.totalCent===draft.totalCent)){text=retryText;draft=retry;}}catch(e){cancelled(signal);/* Keep the first editable draft if retry fails. */}
+  }
   return {source,confidence:confidence.length?Math.min(...confidence):null,pageCount:pages.length,draft,text,...checkDraft(draft),requiresReview:true};
  }finally{if(worker)await worker.terminate();if(task)await task.destroy();}
 }

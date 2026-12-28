@@ -20,9 +20,9 @@
   ok(raw&&typeof raw==='object'&&date(raw.fechaLocal)&&cents(raw.totalCent)&&raw.totalCent>=0&&Array.isArray(raw.items)&&raw.items.length>0&&raw.items.length<=1500,'Ticket incompleto o no válido.');
   if(!manual)ok(raw.version===1&&raw.moneda==='EUR'&&raw.zona==='Europe/Madrid'&&/^[a-f0-9]{64}$/i.test(raw.id)&&['carrefour','dia','lidl'].includes(raw.cadena),'Formato de exportación del supermercado no reconocido.');
   const cadena=clean(raw.cadena,50).toLocaleLowerCase('es'),tienda=clean(raw.tienda,150);ok(cadena,'Indica un supermercado.');
-  const items=raw.items.map(p=>{ok(p&&clean(p.producto)&&clean(p.producto)===String(p.producto).trim()&&cents(p.totalCent)&&p.totalCent>=0&&Number.isSafeInteger(p.cantidad)&&p.cantidad>0&&['g','ud'].includes(p.unidad),'Una línea del ticket no es válida.');
+  const items=raw.items.map(p=>{ok(p&&clean(p.producto)&&clean(p.producto)===String(p.producto).trim()&&cents(p.totalCent)&&p.totalCent>=0&&(Number.isSafeInteger(p.cantidad)&&p.cantidad>0||(p.cantidad===null&&p.cantidadNoImpresa===true&&p.unidad==='ud'&&p.precioReferenciaCent==null))&&['g','ud'].includes(p.unidad),'Una línea del ticket no es válida.');
     const ref=p.precioReferenciaCent;ok(ref==null||(cents(ref)&&ref>=0),'Precio de referencia no válido.');
-    return {producto:clean(p.producto),cantidad:p.cantidad,unidad:p.unidad,totalCent:p.totalCent,precioReferenciaCent:ref??null};});
+    return {producto:clean(p.producto),cantidad:p.cantidad,...(p.cantidad===null?{cantidadNoImpresa:true}:{}),...(p.ofertaSegundaUnidad===true?{ofertaSegundaUnidad:true}:{}),unidad:p.unidad,totalCent:p.totalCent,precioReferenciaCent:ref??null};});
   const descuentos=(raw.descuentos||[]).map(d=>{ok(d&&clean(d.concepto)&&cents(d.cent)&&d.cent<=0,'Descuento no válido.');return {concepto:clean(d.concepto),cent:d.cent};});
   const ajustes=descuentos.reduce((a,d)=>a+d.cent,0),lineas=items.reduce((a,p)=>a+p.totalCent,0);
   ok(lineas+ajustes===raw.totalCent,'El total no cuadra con los productos y descuentos.');
@@ -97,7 +97,18 @@
    t.source.items.forEach((p,i)=>{const a=t.annotation[i],allocation=effectiveAllocation(t,i),bucket=m.allocations[allocation.key]||(m.allocations[allocation.key]={...allocation,subtotal:0,included:0,excluded:0});bucket.subtotal+=p.totalCent;if(a.included)bucket.included+=p.totalCent;else bucket.excluded+=p.totalCent;
     if(listKey&&allocation.key!==listKey)return;m.lineSubtotal+=p.totalCent;if(!a.included){m.excluded+=p.totalCent;return;}m.included+=p.totalCent;m.categories[a.category]=(m.categories[a.category]||0)+p.totalCent;m.reasons[a.reason]=(m.reasons[a.reason]||0)+p.totalCent;});}return m;}
  function setAttachment(uid,id,attachment){const d=read(uid),t=d.tickets.find(x=>x.source.id===id);ok(t,'Ticket no disponible');t.attachment={name:clean(attachment.name,180),type:clean(attachment.type,100)};write(uid,d);}
- function history(tickets,listKey=''){return tickets.flatMap(t=>t.source.items.flatMap((p,i)=>lineMatches(t,i,listKey)?[{...p,date:t.source.fechaLocal.slice(0,10),market:t.source.cadena,unitCent:p.unidad==='g'?Math.round(p.totalCent*1000/p.cantidad):Math.round(p.totalCent/p.cantidad),excluded:!t.annotation[i].included}]:[])).sort((a,b)=>b.date.localeCompare(a.date));}
+ function history(tickets,listKey=''){return tickets.flatMap(t=>{
+  const result=[],items=t.source.items;
+  const visible=i=>lineMatches(t,i,listKey)&&items[i].cantidad!==null;
+  const common={date:t.source.fechaLocal.slice(0,10),market:t.source.cadena};
+  for(let i=0;i<items.length;i++){
+   const p=items[i],q=items[i+1];if(!visible(i))continue;
+   if(q&&visible(i+1)&&!p.ofertaSegundaUnidad&&q.ofertaSegundaUnidad===true&&p.unidad==='ud'&&q.unidad==='ud'&&p.cantidad===1&&q.cantidad===1&&norm(p.producto)===norm(q.producto)&&q.totalCent<p.totalCent&&t.annotation[i].included&&t.annotation[i+1].included){
+    const total=p.totalCent+q.totalCent;result.push({...p,...common,cantidad:2,totalCent:total,unitCent:Math.round(total/2),excluded:false,promocion:true,preciosPromocionCent:[p.totalCent,q.totalCent]});i++;continue;
+   }
+   result.push({...p,...common,unitCent:p.unidad==='g'?Math.round(p.totalCent*1000/p.cantidad):Math.round(p.totalCent/p.cantidad),excluded:!t.annotation[i].included});
+  }return result;
+ }).sort((a,b)=>b.date.localeCompare(a.date));}
  root.MarketStats={DEFAULT,REASONS,read,amount,localTime,validSource,importJSON,addManual,possibleDuplicate,setAttachment,fileId,existingFile,prepareManual,reviewState,validateTicket,patch,editLine,allocationKey,effectiveAllocation,lineMatches,hasAllocation,allocatedTotal,allocateLine,compare,hydrateComparisons,addCategory,capturePlan,getPlan,clearPlan,candidates,link,autoLink,unlink,summary,history,norm};
  if(typeof module!=='undefined')module.exports=root.MarketStats;
 })(globalThis);
