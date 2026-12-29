@@ -170,3 +170,20 @@ body[data-screen=stats] .app-nav button[aria-current=page]{color:#17854d;backgro
 .stats-line-price{font-size:13px;white-space:nowrap;flex-shrink:0}
 .stats-line-controls{padding:0 12px 12px;border-top:1px solid var(--line)}
 .stats-comparison>summary{cursor:pointer;color:#2a6b50;font-weight:600}
+
+/* Quick review: confirmation first; all historical/line editing stays optional. */
+.stats-quick-review{display:grid;gap:8px;background:#f1f8f3;border:1px solid #cce5d2;border-radius:12px;padding:12px;margin:10px 0}
+.stats-quick-review p{margin:0;line-height:1.35}.stats-quick-heading{font-size:16px;color:#245a3d}.stats-match-quick{font-size:14px;color:#245a3d}
+.stats-quick-review label{margin:0;overflow-wrap:anywhere}.stats-quick-review select{width:100%;margin:4px 0 0}
+.stats-quick-validate{width:100%;margin:3px 0 0;font-weight:650}
+.stats-purchase-detail,.stats-full-detail{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.stats-purchase-detail>summary,.stats-full-detail>summary{cursor:pointer;font-size:14px;font-weight:650;color:#245a3d;overflow-wrap:anywhere;line-height:1.4;padding:4px}
+.stats-full-detail>.stats-card{margin:6px 0;padding:10px;box-shadow:none}
+
+.stats-receipt-fields{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
+.stats-receipt-fields>summary{cursor:pointer;font-size:14px;font-weight:650;color:#245a3d;padding:4px}
+.stats-ocr-quick{padding:8px 10px;border:1px solid #cce5d2;border-radius:10px;background:#fff;margin:6px 0}
+.stats-ocr-quick[hidden]{display:none}
+.stats-ocr-quick p{font-size:12px;margin:2px 0 6px}
+.stats-ocr-quick-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:13px;border-top:1px solid var(--line)}
+.stats-ocr-quick-line span{min-width:0;overflow-wrap:anywhere}.stats-ocr-quick-line strong{white-space:nowrap;flex-shrink:0}
